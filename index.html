@@ -1,443 +1,163 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Horizon Drift</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#87c9e8;font-family:Arial,sans-serif;color:white}
-canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none;padding:24px}
-.brand{font-size:22px;font-weight:800;letter-spacing:3px;text-shadow:0 2px 8px #0005}
-.brand span{color:#b9efbd}
-#stats{position:absolute;top:24px;right:24px;text-align:right;font-size:13px;line-height:1.9;text-shadow:0 2px 6px #0008}
-#altitude{font-size:24px;font-weight:bold}
-#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:25px;opacity:.8}
-#bottom{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);text-align:center;background:#102b386e;padding:13px 22px;border-radius:16px;backdrop-filter:blur(8px);font-size:12px;line-height:1.9;white-space:nowrap}
-#speedbar{width:150px;height:5px;background:#ffffff55;border-radius:5px;margin:6px auto 0;overflow:hidden}
-#speedfill{height:100%;width:0;background:#b9efbd}
-#message{position:absolute;bottom:24px;left:24px;font-size:12px;opacity:.8}
-#start{position:fixed;inset:0;background:linear-gradient(#173c4b88,#102b38aa);display:flex;align-items:center;justify-content:center;z-index:5}
-.panel{width:min(430px,90vw);padding:38px;background:#102c37eF;border:1px solid #ffffff30;border-radius:25px;text-align:center;box-shadow:0 20px 80px #0005}
-.panel h1{font-size:38px;letter-spacing:5px;margin:0 0 8px}
-.panel h1 span{color:#a9e8b0}
-.panel p{color:#c8dadd;line-height:1.7;font-size:14px}
-button{border:0;border-radius:30px;padding:15px 35px;background:#b9e9bb;color:#183b35;font-weight:bold;font-size:15px;cursor:pointer;margin-top:15px}
-button:hover{background:#d4f5d5;transform:scale(1.03)}
-.small{font-size:11px!important;color:#a9c3c8!important}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8abbd0;color:#f5f7f1;font-family:Arial,sans-serif}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:22px}.brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;letter-spacing:3px;text-shadow:0 2px 8px #0008}.brand svg{width:39px;height:34px}
+#stats{position:absolute;right:24px;top:22px;text-align:right;font-size:12px;line-height:1.9;text-shadow:0 2px 7px #0009}#altitude{font-size:24px;font-weight:bold}
+#biome{position:absolute;top:70px;left:24px;font-size:11px;letter-spacing:2px;text-shadow:0 2px 7px #0009}
+#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.6;font-size:23px}
+#bottom{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);text-align:center;background:#102b387c;padding:12px 20px;border:1px solid #ffffff25;border-radius:15px;backdrop-filter:blur(8px);font-size:11px;line-height:1.9;white-space:nowrap}
+#speedbar{width:150px;height:5px;background:#ffffff55;border-radius:8px;margin:6px auto 0;overflow:hidden}#speedfill{height:100%;width:0;background:#bce8c5}
+#message{position:absolute;bottom:24px;left:24px;font-size:11px;opacity:.8;letter-spacing:1px}
+#music{position:absolute;right:24px;top:116px;pointer-events:auto;border:1px solid #ffffff55;border-radius:24px;background:#102b387c;color:white;padding:9px 14px;font-size:11px;cursor:pointer}
+#start{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#102f3b99,#102b38b8)}
+.panel{width:min(470px,91vw);padding:35px 30px;background:#102c37ed;border:1px solid #ffffff35;border-radius:26px;text-align:center;box-shadow:0 24px 90px #0007}
+.logo{width:104px;height:88px;margin:0 auto 8px;display:block;filter:drop-shadow(0 6px 12px #0005)}
+.panel h1{font-size:35px;letter-spacing:5px;margin:0 0 9px}.panel h1 span,.brand span span{color:#a9e8b0}
+.panel p{color:#c8dadd;line-height:1.7;font-size:14px}.small{font-size:11px!important;color:#a9c3c8!important}
+button.start{border:0;border-radius:30px;padding:15px 35px;background:#b9e9bb;color:#183b35;font-weight:bold;font-size:14px;cursor:pointer;margin-top:12px}
+button.start:hover{background:#d4f5d5;transform:translateY(-1px)}
+#toast{position:absolute;top:18%;left:50%;transform:translateX(-50%);background:#183a40dd;padding:10px 18px;border-radius:20px;font-size:12px;opacity:0;transition:opacity .25s}
 </style>
 </head>
 <body>
-
-<div id="start">
- <div class="panel">
-  <h1>HORIZON <span>DRIFT</span></h1>
-  <p>Discover a world beyond the horizon.<br>Take flight across a beautiful archipelago.</p>
-  <button id="play">START FLYING</button>
-  <p class="small">A free-flight experience · Explore at your own pace</p>
- </div>
-</div>
-
+<div id="start"><div class="panel">
+<svg class="logo" viewBox="0 0 120 100" aria-label="Horizon Drift mountain logo"><path d="M7 74 39 19 59 51 78 29 114 74Z" fill="#8cc7b1"/><path d="m29 37 10-18 11 18-10-5Z" fill="#e9f0df"/><path d="m68 44 10-15 12 18-12-7Z" fill="#e9f0df"/><path d="M7 74Q60 57 114 74v9H7Z" fill="#d7edc9"/><path d="M17 91Q60 78 103 91" fill="none" stroke="#72c9d0" stroke-width="5" stroke-linecap="round"/><path d="M60 10v43m-9-33 9-10 9 10" fill="none" stroke="#f4f3d5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<h1>HORIZON <span style="color:#a9e8b0">DRIFT</span></h1>
+<p>Discover a world beyond the horizon.<br>Fly across five living biomes, find hidden landmarks and explore at your own pace.</p>
+<button class="start" id="play">START FLYING</button>
+<p class="small">FREE FLIGHT · ARCHIPELAGO EXPLORATION</p>
+</div></div>
 <div id="hud">
- <div class="brand">HORIZON <span>DRIFT</span></div>
- <div id="stats">
-  <div id="altitude">120 m</div>
-  ALTITUDE<br>
-  <span id="speed">0</span> km/h · SPEED<br>
-  <span id="heading">000°</span> · HEADING
- </div>
- <div id="center">+</div>
- <div id="bottom">
-  W / S — PITCH &nbsp; A / D — ROLL<br>
-  Q / E — YAW &nbsp; SHIFT — BOOST &nbsp; SPACE — SLOW DOWN
-  <div id="speedbar"><div id="speedfill"></div></div>
- </div>
- <div id="message">FREE FLIGHT · ARCHIPELAGO</div>
+<div class="brand"><svg viewBox="0 0 120 100"><path d="M8 72 40 20 60 51 77 30 112 72Z" fill="#8cc7b1"/><path d="M8 72Q60 54 112 72v10H8Z" fill="#d7edc9"/><path d="M18 89Q60 77 102 89" fill="none" stroke="#72c9d0" stroke-width="5" stroke-linecap="round"/></svg><span>HORIZON <span>DRIFT</span></span></div>
+<div id="biome">TROPICAL ISLANDS</div>
+<div id="stats"><div id="altitude">120 m</div>ALTITUDE<br><span id="speed">75</span> km/h · SPEED<br><span id="heading">000°</span> · HEADING</div>
+<button id="music">♫ MUSIC: OFF</button><div id="center">+</div>
+<div id="bottom">W / S — PITCH &nbsp; A / D — ROLL<br>Q / E — YAW &nbsp; SHIFT — BOOST &nbsp; SPACE — SLOW DOWN<div id="speedbar"><div id="speedfill"></div></div></div>
+<div id="message">FREE FLIGHT · EXPLORE THE HORIZON</div><div id="toast"></div>
 </div>
-
-<script type="importmap">
-{
- "imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
- }
-}
-</script>
-
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
-import * as THREE from 'three';
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x91cbe6);
-scene.fog = new THREE.FogExp2(0x91cbe6,0.00042);
-
-const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,12000);
-
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.15;
-document.body.appendChild(renderer.domElement);
-
-// Lighting
-scene.add(new THREE.HemisphereLight(0xdaf4ff,0x547b57,2));
-
-const sun=new THREE.DirectionalLight(0xfff1d2,2.6);
-sun.position.set(-500,900,-300);
-sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
-sun.shadow.camera.left=-500;
-sun.shadow.camera.right=500;
-sun.shadow.camera.top=500;
-sun.shadow.camera.bottom=-500;
-scene.add(sun);
-
-const sunBall=new THREE.Mesh(
- new THREE.SphereGeometry(55,24,24),
- new THREE.MeshBasicMaterial({color:0xfff2c5})
-);
-sunBall.position.set(-1800,1400,-4000);
-scene.add(sunBall);
-
-// Ocean
-const ocean=new THREE.Mesh(
- new THREE.PlaneGeometry(12000,12000,100,100),
- new THREE.MeshStandardMaterial({
-  color:0x318eaa,
-  roughness:0.35,
-  metalness:0.05,
-  flatShading:true
- })
-);
-ocean.rotation.x=-Math.PI/2;
-ocean.position.y=-8;
-scene.add(ocean);
-
-// Island generator
-function createIsland(x,z,size,seed){
- const group=new THREE.Group();
- group.position.set(x,0,z);
- scene.add(group);
-
- const rand=()=>{
-  let v=Math.sin(seed++*127.1)*43758.5453;
-  return v-Math.floor(v);
- };
-
- const segments=14;
- const rings=5;
- const vertices=[];
- const colors=[];
- const indices=[];
-
- const palette=[
-  new THREE.Color(0xd9c58b),
-  new THREE.Color(0x9ab96e),
-  new THREE.Color(0x65985b),
-  new THREE.Color(0x487b50)
- ];
-
- for(let r=0;r<=rings;r++){
-  const radius=r/rings;
-  for(let i=0;i<segments;i++){
-   const angle=i/segments*Math.PI*2;
-   const variation=0.86+rand()*0.25;
-   const distance=radius*size*variation;
-   const height= r===0 ? 3+rand()*3 :
-    r===rings ? -4 :
-    Math.max(0,Math.sin(radius*Math.PI))*22+rand()*7;
-
-   vertices.push(
-    Math.cos(angle)*distance,
-    height,
-    Math.sin(angle)*distance
-   );
-
-   let c;
-   if(radius>0.83)c=palette[0];
-   else if(radius>0.66)c=palette[1];
-   else if(radius>0.35)c=palette[2];
-   else c=palette[3];
-
-   colors.push(c.r,c.g,c.b);
-  }
+import * as THREE from "three";
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ac9d8);scene.fog=new THREE.FogExp2(0x9ac9d8,.00034);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,15000);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff5ff,0x536c4c,2));
+const sun=new THREE.DirectionalLight(0xfff1d8,2.6);sun.position.set(-500,900,-300);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-700;sun.shadow.camera.right=700;sun.shadow.camera.top=700;sun.shadow.camera.bottom=-700;scene.add(sun);
+const sunBall=new THREE.Mesh(new THREE.SphereGeometry(48,24,24),new THREE.MeshBasicMaterial({color:0xfff2c5}));sunBall.position.set(-1800,1400,-4000);scene.add(sunBall);
+const oceanGeo=new THREE.PlaneGeometry(14000,14000,100,100);
+const ocean=new THREE.Mesh(oceanGeo,new THREE.MeshStandardMaterial({color:0x327f99,roughness:.23,metalness:.13,flatShading:true}));ocean.rotation.x=-Math.PI/2;ocean.position.y=-8;ocean.receiveShadow=true;scene.add(ocean);
+const biomes=[
+{name:"TROPICAL ISLANDS",sand:0xe5d39a,grass:0x57966b,deep:0x286b58,tree:0x286b4a,rock:0x777f72},
+{name:"SUNSCORCHED DESERT",sand:0xe8c58a,grass:0xb87950,deep:0x89533d,tree:0x9c9a56,rock:0xb98259},
+{name:"ALPINE HIGHLANDS",sand:0xd9e3dc,grass:0x668c72,deep:0x3d6956,tree:0x477454,rock:0x9ba9a2},
+{name:"VOLCANIC COAST",sand:0xc7a18b,grass:0x59665b,deep:0x394b48,tree:0x46584b,rock:0x4e514e},
+{name:"AUTUMN WOODLAND",sand:0xd8c08d,grass:0x9b704d,deep:0x5c6045,tree:0xa66c3f,rock:0x817866}
+];
+let seed=129;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+function mat(color,roughness=1){return new THREE.MeshStandardMaterial({color,roughness,flatShading:true})}
+function createIsland(x,z,size,b){
+ const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
+ const verts=[],cols=[],indices=[],seg=20,rings=6;
+ const cSand=new THREE.Color(b.sand),cGrass=new THREE.Color(b.grass),cDeep=new THREE.Color(b.deep);
+ for(let r=0;r<=rings;r++)for(let i=0;i<seg;i++){
+  const a=i/seg*Math.PI*2,rad=r/rings,edge=.88+rand()*.22,d=rad*size*edge;
+  const y=r===rings?-5:rad>.78?2+rand()*2:Math.sin(rad*Math.PI)*20+rand()*5;
+  verts.push(Math.cos(a)*d,y,Math.sin(a)*d);
+  const c=rad>.79?cSand:rad>.45?cGrass:cDeep;cols.push(c.r,c.g,c.b);
  }
-
- for(let r=0;r<rings;r++){
-  for(let i=0;i<segments;i++){
-   const a=r*segments+i;
-   const b=r*segments+(i+1)%segments;
-   const c=(r+1)*segments+i;
-   const d=(r+1)*segments+(i+1)%segments;
-   indices.push(a,c,b,b,c,d);
-  }
+ for(let r=0;r<rings;r++)for(let i=0;i<seg;i++){const a=r*seg+i,bb=r*seg+(i+1)%seg,c=(r+1)*seg+i,d=(r+1)*seg+(i+1)%seg;indices.push(a,c,bb,bb,c,d)}
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));g.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));g.setIndex(indices);g.computeVertexNormals();
+ const land=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true}));land.castShadow=true;land.receiveShadow=true;group.add(land);
+ // rocky ridges / peaks
+ for(let i=0;i<3+Math.floor(rand()*4);i++){const h=size*(.13+rand()*.17),rock=new THREE.Mesh(new THREE.ConeGeometry(size*(.07+rand()*.05),h,6),mat(b.rock));rock.position.set((rand()-.5)*size*.55,h*.38,(rand()-.5)*size*.55);rock.castShadow=true;group.add(rock);
+  if(b===biomes[2]){const cap=new THREE.Mesh(new THREE.ConeGeometry(size*.045,h*.22,6),mat(0xe7eee8));cap.position.set(rock.position.x,h*.82,rock.position.z);group.add(cap)}
  }
-
- const geometry=new THREE.BufferGeometry();
- geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
- geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
- geometry.setIndex(indices);
- geometry.computeVertexNormals();
-
- const land=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
-  vertexColors:true,flatShading:true
- }));
- land.castShadow=true;
- land.receiveShadow=true;
- group.add(land);
-
- // Mountain peaks
- const peaks=2+Math.floor(rand()*4);
- for(let i=0;i<peaks;i++){
-  const px=(rand()-.5)*size*.65;
-  const pz=(rand()-.5)*size*.65;
-  const height=size*(.12+rand()*.17);
-  const peak=new THREE.Mesh(
-   new THREE.ConeGeometry(size*(.09+rand()*.08),height,5),
-   new THREE.MeshStandardMaterial({
-    color:rand()>.5?0x66845a:0x82976b,
-    flatShading:true
-   })
-  );
-  peak.position.set(px,height*.35,pz);
-  peak.castShadow=true;
-  group.add(peak);
+ // trees, with biome-specific crowns
+ for(let i=0;i<Math.floor(size*.42);i++){const a=rand()*Math.PI*2,d=Math.sqrt(rand())*size*.64,x=Math.cos(a)*d,z=Math.sin(a)*d;
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.65,4.5,5),mat(0x765039));trunk.position.set(x,2.3,z);trunk.castShadow=true;group.add(trunk);
+  const crown=new THREE.Mesh(new THREE.ConeGeometry(2.8+rand()*2,7+rand()*5,5),mat(b.tree));crown.position.set(x,7,z);crown.castShadow=true;group.add(crown);
  }
-
- // Trees
- const treeCount=Math.floor(size*0.75);
- for(let i=0;i<treeCount;i++){
-  const angle=rand()*Math.PI*2;
-  const radius=Math.sqrt(rand())*size*.65;
-  const tx=Math.cos(angle)*radius;
-  const tz=Math.sin(angle)*radius;
-
-  const trunk=new THREE.Mesh(
-   new THREE.CylinderGeometry(.5,.8,5,5),
-   new THREE.MeshStandardMaterial({color:0x765039,flatShading:true})
-  );
-  trunk.position.set(tx,5,tz);
-  group.add(trunk);
-
-  const foliage=new THREE.Mesh(
-   new THREE.ConeGeometry(3+rand()*2,9+rand()*5,5),
-   new THREE.MeshStandardMaterial({
-    color:rand()>.5?0x376f49:0x56864d,
-    flatShading:true
-   })
-  );
-  foliage.position.set(tx,10,tz);
-  foliage.castShadow=true;
-  group.add(foliage);
+ // solid boulders
+ for(let i=0;i<9;i++){const a=rand()*Math.PI*2,d=size*(.28+rand()*.42),rock=new THREE.Mesh(new THREE.DodecahedronGeometry(3+rand()*4,0),mat(b.rock));rock.position.set(Math.cos(a)*d,2,Math.sin(a)*d);rock.scale.y=.7+rand();rock.rotation.set(rand(),rand(),rand());rock.castShadow=true;group.add(rock)}
+ // lighthouse landmark
+ if(Math.floor((x+9000)/700)%2===0){
+  const tower=new THREE.Group(),white=mat(0xe4e0ce),red=mat(0xb65e4e);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(2.2,3.1,17,10),white);stem.position.y=8.5;stem.castShadow=true;tower.add(stem);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(3.6,4,8),red);roof.position.y=19;roof.castShadow=true;tower.add(roof);
+  const lamp=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,2.2,8),mat(0xf2d98a,.3));lamp.position.y=17;tower.add(lamp);
+  tower.position.set(size*.25,0,-size*.2);group.add(tower);
  }
-
+ // small cabin
+ const cabin=new THREE.Group(),walls=new THREE.Mesh(new THREE.BoxGeometry(9,6,8),mat(b===biomes[1]?0xc9a779:0xd6d1b8));walls.position.y=3;walls.castShadow=true;cabin.add(walls);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(7,5,4),mat(0x765346));roof.position.y=8.5;roof.rotation.y=Math.PI/4;roof.castShadow=true;cabin.add(roof);
+ cabin.position.set(-size*.22,0,size*.2);group.add(cabin);
  return group;
 }
-
-// Archipelago
-const islands=[
- [0,-320,115],[-270,-650,90],[320,-850,125],
- [-550,-1100,140],[650,-1400,110],
- [-100,-1750,160],[950,-2200,140],
- [-800,-2500,170],[250,-2900,110],
- [1150,-3300,180],[-500,-3800,140],
- [700,-4300,190],[-1100,-4700,130],
- [0,-5200,170]
-];
-
-islands.forEach((p,i)=>createIsland(p[0],p[1],p[2],i*19+4));
-
-// Clouds
-const cloudMaterial=new THREE.MeshStandardMaterial({
- color:0xffffff,roughness:1,flatShading:true
-});
-
-function createCloud(x,y,z,scale){
- const cloud=new THREE.Group();
- for(let i=0;i<6;i++){
-  const puff=new THREE.Mesh(
-   new THREE.IcosahedronGeometry(12+Math.random()*13,1),
-   cloudMaterial
-  );
-  puff.position.set(
-   (Math.random()-.5)*55,
-   Math.random()*13,
-   (Math.random()-.5)*35
-  );
-  puff.scale.y=.65;
-  cloud.add(puff);
- }
- cloud.position.set(x,y,z);
- cloud.scale.setScalar(scale);
- scene.add(cloud);
- return cloud;
-}
-
-const clouds=[];
-for(let i=0;i<85;i++){
- clouds.push(createCloud(
-  (Math.random()-.5)*3500,
-  170+Math.random()*350,
-  -Math.random()*6000,
-  .7+Math.random()*1.5
- ));
-}
-
-// Aircraft
-const plane=new THREE.Group();
-scene.add(plane);
-
-const bodyMat=new THREE.MeshStandardMaterial({color:0xe9eee7,roughness:.65,flatShading:true});
-const wingMat=new THREE.MeshStandardMaterial({color:0x4e9677,roughness:.65,flatShading:true});
-const darkMat=new THREE.MeshStandardMaterial({color:0x293b40,roughness:.5});
-
-function part(geometry,material,x,y,z,rx=0,ry=0,rz=0){
- const mesh=new THREE.Mesh(geometry,material);
- mesh.position.set(x,y,z);
- mesh.rotation.set(rx,ry,rz);
- mesh.castShadow=true;
- plane.add(mesh);
- return mesh;
-}
-
-// Fuselage
-part(new THREE.CylinderGeometry(1.15,1.8,15,8),bodyMat,0,0,0,Math.PI/2);
-// Nose
-part(new THREE.ConeGeometry(1.15,4,8),wingMat,0,0,9,Math.PI/2);
-// Main wings
-part(new THREE.BoxGeometry(24,.55,4),wingMat,0,0,0);
-// Tail wings
-part(new THREE.BoxGeometry(9,.4,2),bodyMat,0,1,-6);
-// Vertical tail
-part(new THREE.BoxGeometry(.45,3,2),wingMat,0,1.5,-6);
-// Cockpit
-part(new THREE.SphereGeometry(1.35,12,8),darkMat,0,1.1,2).scale.set(.85,.55,1.4);
-
-// Propeller
-const propeller=new THREE.Group();
-propeller.position.set(0,0,11);
-plane.add(propeller);
-
-const bladeMat=new THREE.MeshStandardMaterial({color:0x263c42});
-for(let i=0;i<3;i++){
- const blade=new THREE.Mesh(
-  new THREE.BoxGeometry(.5,5,.35),
-  bladeMat
- );
- blade.rotation.z=i*Math.PI/3;
- propeller.add(blade);
-}
-
-// Flight physics
-const keys={};
-let started=false;
-let speed=75;
-let pitch=0;
-let roll=0;
-let yaw=0;
-
-const clock=new THREE.Clock();
-
-window.addEventListener('keydown',e=>{
- keys[e.code]=true;
- if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
-});
-window.addEventListener('keyup',e=>keys[e.code]=false);
-
-document.getElementById('play').addEventListener('click',()=>{
- started=true;
- document.getElementById('start').style.display='none';
-});
-
-plane.position.set(0,120,100);
-camera.position.set(0,135,155);
-
-const forward=new THREE.Vector3(0,0,-1);
-const temp=new THREE.Vector3();
-const cameraOffset=new THREE.Vector3(0,12,35);
-
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);
-
+const islandPositions=[[0,-320,115],[ -270,-650,90],[320,-850,125],[-550,-1100,140],[650,-1400,110],[-100,-1750,160],[950,-2200,140],[-800,-2500,170],[250,-2900,110],[1150,-3300,180],[-500,-3800,140],[700,-4300,190],[-1100,-4700,130],[0,-5200,170],[-650,-5900,190],[620,-6400,155],[-120,-7000,200],[980,-7550,180],[-900,-8200,170],[250,-8900,210]];
+islandPositions.forEach((p,i)=>createIsland(...p,biomes[Math.floor(i/4)%5]));
+const cloudMat=mat(0xffffff);const clouds=[];
+function cloud(x,y,z,s){const g=new THREE.Group();for(let i=0;i<7;i++){const puff=new THREE.Mesh(new THREE.IcosahedronGeometry(11+rand()*15,1),cloudMat);puff.position.set((rand()-.5)*52,rand()*12,(rand()-.5)*38);puff.scale.y=.65;g.add(puff)}g.position.set(x,y,z);g.scale.setScalar(s);scene.add(g);clouds.push(g)}
+for(let i=0;i<100;i++)cloud((rand()-.5)*4200,170+rand()*360,-rand()*9500,.7+rand()*1.5);
+// plane
+const plane=new THREE.Group();scene.add(plane);
+const body=mat(0xe9eee7,.6),green=mat(0x4e9677,.6),dark=mat(0x293b40,.4);
+function part(geo,m,x,y,z,rx=0,ry=0,rz=0){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;plane.add(o);return o}
+part(new THREE.CylinderGeometry(1.15,1.8,15,8),body,0,0,0,Math.PI/2);
+part(new THREE.ConeGeometry(1.15,4,8),green,0,0,9,Math.PI/2);
+part(new THREE.BoxGeometry(24,.55,4),green,0,0,0);
+part(new THREE.BoxGeometry(9,.4,2),body,0,1,-6);
+part(new THREE.BoxGeometry(.45,3,2),green,0,1.5,-6);
+part(new THREE.SphereGeometry(1.35,12,8),dark,0,1.1,2).scale.set(.85,.55,1.4);
+const prop=new THREE.Group();prop.position.set(0,0,11);plane.add(prop);for(let i=0;i<3;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.5,5,.35),dark);blade.rotation.z=i*Math.PI/3;prop.add(blade)}
+let started=false,speed=75,pitch=0,roll=0,yaw=0;const keys={};const clock=new THREE.Clock();
+addEventListener("keydown",e=>{keys[e.code]=true;if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault()});
+addEventListener("keyup",e=>keys[e.code]=false);
+plane.position.set(0,120,100);camera.position.set(0,135,155);
+const offset=new THREE.Vector3(0,12,35),temp=new THREE.Vector3();let hitCooldown=0;
+const toast=document.getElementById("toast");function notify(t){toast.textContent=t;toast.style.opacity=1;setTimeout(()=>toast.style.opacity=0,1300)}
+// Original procedural ambient soundtrack: layered soft synth notes, generated locally in the browser.
+let audio=null,musicOn=false,musicTimer=null,activeNodes=[];
+function beginMusic(){if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();audio.resume();const master=audio.createGain();master.gain.value=.045;master.connect(audio.destination);const notes=[110,146.83,164.81,220,196,146.83,130.81,164.81];let n=0;
+ const play=()=>{if(!musicOn)return;const now=audio.currentTime,f=notes[n++%notes.length];for(const [freq,type,vol] of [[f,"sine",.2],[f*2.01,"triangle",.035],[f*.5,"sine",.08]]){const o=audio.createOscillator(),g=audio.createGain(),filter=audio.createBiquadFilter();o.type=type;o.frequency.value=freq;filter.type="lowpass";filter.frequency.value=430;g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(vol,now+1.7);g.gain.exponentialRampToValueAtTime(.0001,now+6);o.connect(filter);filter.connect(g);g.connect(master);o.start(now);o.stop(now+6);activeNodes.push(o)}};
+ play();musicTimer=setInterval(play,4300)}
+function toggleMusic(){musicOn=!musicOn;document.getElementById("music").textContent=musicOn?"♫ MUSIC: ON":"♫ MUSIC: OFF";if(musicOn)beginMusic();else{clearInterval(musicTimer);activeNodes.forEach(n=>{try{n.stop()}catch(e){}});activeNodes=[]}}
+document.getElementById("music").onclick=toggleMusic;
+document.getElementById("play").onclick=()=>{started=true;document.getElementById("start").style.display="none";if(musicOn)beginMusic()};
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),time=clock.elapsedTime;
+ // gentle animated ocean surface
+ const pos=oceanGeo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getY(i);pos.setZ(i,Math.sin(x*.012+time*.7)*.65+Math.cos(z*.016+time*.55)*.4)}pos.needsUpdate=true;oceanGeo.computeVertexNormals();
  if(started){
-  // Controls
-  const boost=keys.ShiftLeft||keys.ShiftRight;
-  const braking=keys.Space;
-
-  if(keys.KeyA||keys.ArrowLeft)roll+=2.1*dt;
-  if(keys.KeyD||keys.ArrowRight)roll-=2.1*dt;
-  if(keys.KeyW||keys.ArrowUp)pitch+=1.05*dt;
-  if(keys.KeyS||keys.ArrowDown)pitch-=1.05*dt;
-  if(keys.KeyQ)yaw+=1.1*dt;
-  if(keys.KeyE)yaw-=1.1*dt;
-
-  // Return to neutral
-  if(!keys.KeyA&&!keys.KeyD&&!keys.ArrowLeft&&!keys.ArrowRight)
-   roll*=Math.pow(.3,dt);
-  if(!keys.KeyW&&!keys.KeyS&&!keys.ArrowUp&&!keys.ArrowDown)
-   pitch*=Math.pow(.55,dt);
+  const boost=keys.ShiftLeft||keys.ShiftRight,brake=keys.Space;
+  if(keys.KeyA||keys.ArrowLeft)roll+=2.1*dt;if(keys.KeyD||keys.ArrowRight)roll-=2.1*dt;
+  if(keys.KeyW||keys.ArrowUp)pitch+=1.05*dt;if(keys.KeyS||keys.ArrowDown)pitch-=1.05*dt;
+  if(keys.KeyQ)yaw+=1.1*dt;if(keys.KeyE)yaw-=1.1*dt;
+  if(!keys.KeyA&&!keys.KeyD&&!keys.ArrowLeft&&!keys.ArrowRight)roll*=Math.pow(.3,dt);
+  if(!keys.KeyW&&!keys.KeyS&&!keys.ArrowUp&&!keys.ArrowDown)pitch*=Math.pow(.55,dt);
   if(!keys.KeyQ&&!keys.KeyE)yaw*=Math.pow(.4,dt);
-
-  pitch=THREE.MathUtils.clamp(pitch,-.65,.65);
-  roll=THREE.MathUtils.clamp(roll,-1.05,1.05);
-
-  const targetSpeed=boost?220:braking?45:115;
-  speed=THREE.MathUtils.lerp(speed,targetSpeed,dt*.35);
-
-  plane.rotation.order='YXZ';
-  plane.rotation.y+=yaw*dt;
-  plane.rotation.x=-pitch;
-  plane.rotation.z=roll;
-
-  const direction=new THREE.Vector3(0,0,-1);
-  direction.applyQuaternion(plane.quaternion);
-  plane.position.addScaledVector(direction,speed*dt);
-
-  // Gentle lift and altitude limits
-  plane.position.y+=pitch*speed*.18*dt;
-  plane.position.y=Math.max(12,Math.min(900,plane.position.y));
-
-  propeller.rotation.z+=speed*dt*.65;
-
+  pitch=THREE.MathUtils.clamp(pitch,-.65,.65);roll=THREE.MathUtils.clamp(roll,-1.05,1.05);
+  speed=THREE.MathUtils.lerp(speed,boost?220:brake?45:115,dt*.35);
+  plane.rotation.order="YXZ";plane.rotation.y+=yaw*dt;plane.rotation.x=-pitch;plane.rotation.z=roll;
+  const dir=new THREE.Vector3(0,0,-1).applyQuaternion(plane.quaternion);plane.position.addScaledVector(dir,speed*dt);
+  plane.position.y+=pitch*speed*.18*dt;plane.position.y=Math.max(12,Math.min(900,plane.position.y));prop.rotation.z+=speed*dt*.65;
   // Follow camera
-  temp.copy(cameraOffset).applyQuaternion(plane.quaternion);
-  const desired=plane.position.clone().add(temp);
-  camera.position.lerp(desired,dt*2.5);
-
-  const look=plane.position.clone().add(direction.clone().multiplyScalar(35));
-  camera.lookAt(look);
-
-  // HUD
-  document.getElementById('altitude').textContent=Math.round(plane.position.y)+' m';
-  document.getElementById('speed').textContent=Math.round(speed);
-  let heading=((THREE.MathUtils.radToDeg(plane.rotation.y)%360)+360)%360;
-  document.getElementById('heading').textContent=String(Math.round(heading)).padStart(3,'0')+'°';
-  document.getElementById('speedfill').style.width=(speed/230*100)+'%';
-
-  clouds.forEach(c=>{
-   c.rotation.y+=dt*.015;
-  });
- }else{
-  camera.position.x=Math.sin(clock.elapsedTime*.12)*25;
-  camera.position.y=135+Math.sin(clock.elapsedTime*.2)*4;
-  camera.lookAt(0,80,-100);
+  temp.copy(offset).applyQuaternion(plane.quaternion);camera.position.lerp(plane.position.clone().add(temp),dt*2.5);camera.lookAt(plane.position.clone().add(dir.clone().multiplyScalar(35)));
+  // Region label and instruments
+  const region=Math.min(4,Math.floor(Math.abs(plane.position.z)/1700));document.getElementById("biome").textContent=biomes[region].name;
+  document.getElementById("altitude").textContent=Math.round(plane.position.y)+" m";document.getElementById("speed").textContent=Math.round(speed);
+  document.getElementById("heading").textContent=String(Math.round((THREE.MathUtils.radToDeg(plane.rotation.y)%360+360)%360)).padStart(3,"0")+"°";
+  document.getElementById("speedfill").style.width=(speed/230*100)+"%";
+  // Near-miss / impact feedback for low flight over landforms
+  hitCooldown=Math.max(0,hitCooldown-dt);
+  if(plane.position.y<25&&hitCooldown===0){notify("LOW ALTITUDE — WATCH THE TERRAIN");hitCooldown=4}
  }
-
- renderer.render(scene,camera);
-}
-
+ clouds.forEach((c,i)=>{c.rotation.y+=dt*.012;c.position.x+=Math.sin(time*.06+i)*.008});
+ if(!started){camera.position.x=Math.sin(time*.12)*25;camera.position.y=135+Math.sin(time*.2)*4;camera.lookAt(0,80,-100)}
+ renderer.render(scene,camera)}
 animate();
-
-window.addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
-});
-</script>
-</body>
-</html>
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
