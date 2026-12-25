@@ -1,0 +1,443 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Horizon Drift</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#87c9e8;font-family:Arial,sans-serif;color:white}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:24px}
+.brand{font-size:22px;font-weight:800;letter-spacing:3px;text-shadow:0 2px 8px #0005}
+.brand span{color:#b9efbd}
+#stats{position:absolute;top:24px;right:24px;text-align:right;font-size:13px;line-height:1.9;text-shadow:0 2px 6px #0008}
+#altitude{font-size:24px;font-weight:bold}
+#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:25px;opacity:.8}
+#bottom{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);text-align:center;background:#102b386e;padding:13px 22px;border-radius:16px;backdrop-filter:blur(8px);font-size:12px;line-height:1.9;white-space:nowrap}
+#speedbar{width:150px;height:5px;background:#ffffff55;border-radius:5px;margin:6px auto 0;overflow:hidden}
+#speedfill{height:100%;width:0;background:#b9efbd}
+#message{position:absolute;bottom:24px;left:24px;font-size:12px;opacity:.8}
+#start{position:fixed;inset:0;background:linear-gradient(#173c4b88,#102b38aa);display:flex;align-items:center;justify-content:center;z-index:5}
+.panel{width:min(430px,90vw);padding:38px;background:#102c37eF;border:1px solid #ffffff30;border-radius:25px;text-align:center;box-shadow:0 20px 80px #0005}
+.panel h1{font-size:38px;letter-spacing:5px;margin:0 0 8px}
+.panel h1 span{color:#a9e8b0}
+.panel p{color:#c8dadd;line-height:1.7;font-size:14px}
+button{border:0;border-radius:30px;padding:15px 35px;background:#b9e9bb;color:#183b35;font-weight:bold;font-size:15px;cursor:pointer;margin-top:15px}
+button:hover{background:#d4f5d5;transform:scale(1.03)}
+.small{font-size:11px!important;color:#a9c3c8!important}
+</style>
+</head>
+<body>
+
+<div id="start">
+ <div class="panel">
+  <h1>HORIZON <span>DRIFT</span></h1>
+  <p>Discover a world beyond the horizon.<br>Take flight across a beautiful archipelago.</p>
+  <button id="play">START FLYING</button>
+  <p class="small">A free-flight experience · Explore at your own pace</p>
+ </div>
+</div>
+
+<div id="hud">
+ <div class="brand">HORIZON <span>DRIFT</span></div>
+ <div id="stats">
+  <div id="altitude">120 m</div>
+  ALTITUDE<br>
+  <span id="speed">0</span> km/h · SPEED<br>
+  <span id="heading">000°</span> · HEADING
+ </div>
+ <div id="center">+</div>
+ <div id="bottom">
+  W / S — PITCH &nbsp; A / D — ROLL<br>
+  Q / E — YAW &nbsp; SHIFT — BOOST &nbsp; SPACE — SLOW DOWN
+  <div id="speedbar"><div id="speedfill"></div></div>
+ </div>
+ <div id="message">FREE FLIGHT · ARCHIPELAGO</div>
+</div>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+ }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x91cbe6);
+scene.fog = new THREE.FogExp2(0x91cbe6,0.00042);
+
+const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,12000);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+document.body.appendChild(renderer.domElement);
+
+// Lighting
+scene.add(new THREE.HemisphereLight(0xdaf4ff,0x547b57,2));
+
+const sun=new THREE.DirectionalLight(0xfff1d2,2.6);
+sun.position.set(-500,900,-300);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-500;
+sun.shadow.camera.right=500;
+sun.shadow.camera.top=500;
+sun.shadow.camera.bottom=-500;
+scene.add(sun);
+
+const sunBall=new THREE.Mesh(
+ new THREE.SphereGeometry(55,24,24),
+ new THREE.MeshBasicMaterial({color:0xfff2c5})
+);
+sunBall.position.set(-1800,1400,-4000);
+scene.add(sunBall);
+
+// Ocean
+const ocean=new THREE.Mesh(
+ new THREE.PlaneGeometry(12000,12000,100,100),
+ new THREE.MeshStandardMaterial({
+  color:0x318eaa,
+  roughness:0.35,
+  metalness:0.05,
+  flatShading:true
+ })
+);
+ocean.rotation.x=-Math.PI/2;
+ocean.position.y=-8;
+scene.add(ocean);
+
+// Island generator
+function createIsland(x,z,size,seed){
+ const group=new THREE.Group();
+ group.position.set(x,0,z);
+ scene.add(group);
+
+ const rand=()=>{
+  let v=Math.sin(seed++*127.1)*43758.5453;
+  return v-Math.floor(v);
+ };
+
+ const segments=14;
+ const rings=5;
+ const vertices=[];
+ const colors=[];
+ const indices=[];
+
+ const palette=[
+  new THREE.Color(0xd9c58b),
+  new THREE.Color(0x9ab96e),
+  new THREE.Color(0x65985b),
+  new THREE.Color(0x487b50)
+ ];
+
+ for(let r=0;r<=rings;r++){
+  const radius=r/rings;
+  for(let i=0;i<segments;i++){
+   const angle=i/segments*Math.PI*2;
+   const variation=0.86+rand()*0.25;
+   const distance=radius*size*variation;
+   const height= r===0 ? 3+rand()*3 :
+    r===rings ? -4 :
+    Math.max(0,Math.sin(radius*Math.PI))*22+rand()*7;
+
+   vertices.push(
+    Math.cos(angle)*distance,
+    height,
+    Math.sin(angle)*distance
+   );
+
+   let c;
+   if(radius>0.83)c=palette[0];
+   else if(radius>0.66)c=palette[1];
+   else if(radius>0.35)c=palette[2];
+   else c=palette[3];
+
+   colors.push(c.r,c.g,c.b);
+  }
+ }
+
+ for(let r=0;r<rings;r++){
+  for(let i=0;i<segments;i++){
+   const a=r*segments+i;
+   const b=r*segments+(i+1)%segments;
+   const c=(r+1)*segments+i;
+   const d=(r+1)*segments+(i+1)%segments;
+   indices.push(a,c,b,b,c,d);
+  }
+ }
+
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+ geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ geometry.setIndex(indices);
+ geometry.computeVertexNormals();
+
+ const land=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
+  vertexColors:true,flatShading:true
+ }));
+ land.castShadow=true;
+ land.receiveShadow=true;
+ group.add(land);
+
+ // Mountain peaks
+ const peaks=2+Math.floor(rand()*4);
+ for(let i=0;i<peaks;i++){
+  const px=(rand()-.5)*size*.65;
+  const pz=(rand()-.5)*size*.65;
+  const height=size*(.12+rand()*.17);
+  const peak=new THREE.Mesh(
+   new THREE.ConeGeometry(size*(.09+rand()*.08),height,5),
+   new THREE.MeshStandardMaterial({
+    color:rand()>.5?0x66845a:0x82976b,
+    flatShading:true
+   })
+  );
+  peak.position.set(px,height*.35,pz);
+  peak.castShadow=true;
+  group.add(peak);
+ }
+
+ // Trees
+ const treeCount=Math.floor(size*0.75);
+ for(let i=0;i<treeCount;i++){
+  const angle=rand()*Math.PI*2;
+  const radius=Math.sqrt(rand())*size*.65;
+  const tx=Math.cos(angle)*radius;
+  const tz=Math.sin(angle)*radius;
+
+  const trunk=new THREE.Mesh(
+   new THREE.CylinderGeometry(.5,.8,5,5),
+   new THREE.MeshStandardMaterial({color:0x765039,flatShading:true})
+  );
+  trunk.position.set(tx,5,tz);
+  group.add(trunk);
+
+  const foliage=new THREE.Mesh(
+   new THREE.ConeGeometry(3+rand()*2,9+rand()*5,5),
+   new THREE.MeshStandardMaterial({
+    color:rand()>.5?0x376f49:0x56864d,
+    flatShading:true
+   })
+  );
+  foliage.position.set(tx,10,tz);
+  foliage.castShadow=true;
+  group.add(foliage);
+ }
+
+ return group;
+}
+
+// Archipelago
+const islands=[
+ [0,-320,115],[-270,-650,90],[320,-850,125],
+ [-550,-1100,140],[650,-1400,110],
+ [-100,-1750,160],[950,-2200,140],
+ [-800,-2500,170],[250,-2900,110],
+ [1150,-3300,180],[-500,-3800,140],
+ [700,-4300,190],[-1100,-4700,130],
+ [0,-5200,170]
+];
+
+islands.forEach((p,i)=>createIsland(p[0],p[1],p[2],i*19+4));
+
+// Clouds
+const cloudMaterial=new THREE.MeshStandardMaterial({
+ color:0xffffff,roughness:1,flatShading:true
+});
+
+function createCloud(x,y,z,scale){
+ const cloud=new THREE.Group();
+ for(let i=0;i<6;i++){
+  const puff=new THREE.Mesh(
+   new THREE.IcosahedronGeometry(12+Math.random()*13,1),
+   cloudMaterial
+  );
+  puff.position.set(
+   (Math.random()-.5)*55,
+   Math.random()*13,
+   (Math.random()-.5)*35
+  );
+  puff.scale.y=.65;
+  cloud.add(puff);
+ }
+ cloud.position.set(x,y,z);
+ cloud.scale.setScalar(scale);
+ scene.add(cloud);
+ return cloud;
+}
+
+const clouds=[];
+for(let i=0;i<85;i++){
+ clouds.push(createCloud(
+  (Math.random()-.5)*3500,
+  170+Math.random()*350,
+  -Math.random()*6000,
+  .7+Math.random()*1.5
+ ));
+}
+
+// Aircraft
+const plane=new THREE.Group();
+scene.add(plane);
+
+const bodyMat=new THREE.MeshStandardMaterial({color:0xe9eee7,roughness:.65,flatShading:true});
+const wingMat=new THREE.MeshStandardMaterial({color:0x4e9677,roughness:.65,flatShading:true});
+const darkMat=new THREE.MeshStandardMaterial({color:0x293b40,roughness:.5});
+
+function part(geometry,material,x,y,z,rx=0,ry=0,rz=0){
+ const mesh=new THREE.Mesh(geometry,material);
+ mesh.position.set(x,y,z);
+ mesh.rotation.set(rx,ry,rz);
+ mesh.castShadow=true;
+ plane.add(mesh);
+ return mesh;
+}
+
+// Fuselage
+part(new THREE.CylinderGeometry(1.15,1.8,15,8),bodyMat,0,0,0,Math.PI/2);
+// Nose
+part(new THREE.ConeGeometry(1.15,4,8),wingMat,0,0,9,Math.PI/2);
+// Main wings
+part(new THREE.BoxGeometry(24,.55,4),wingMat,0,0,0);
+// Tail wings
+part(new THREE.BoxGeometry(9,.4,2),bodyMat,0,1,-6);
+// Vertical tail
+part(new THREE.BoxGeometry(.45,3,2),wingMat,0,1.5,-6);
+// Cockpit
+part(new THREE.SphereGeometry(1.35,12,8),darkMat,0,1.1,2).scale.set(.85,.55,1.4);
+
+// Propeller
+const propeller=new THREE.Group();
+propeller.position.set(0,0,11);
+plane.add(propeller);
+
+const bladeMat=new THREE.MeshStandardMaterial({color:0x263c42});
+for(let i=0;i<3;i++){
+ const blade=new THREE.Mesh(
+  new THREE.BoxGeometry(.5,5,.35),
+  bladeMat
+ );
+ blade.rotation.z=i*Math.PI/3;
+ propeller.add(blade);
+}
+
+// Flight physics
+const keys={};
+let started=false;
+let speed=75;
+let pitch=0;
+let roll=0;
+let yaw=0;
+
+const clock=new THREE.Clock();
+
+window.addEventListener('keydown',e=>{
+ keys[e.code]=true;
+ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+
+document.getElementById('play').addEventListener('click',()=>{
+ started=true;
+ document.getElementById('start').style.display='none';
+});
+
+plane.position.set(0,120,100);
+camera.position.set(0,135,155);
+
+const forward=new THREE.Vector3(0,0,-1);
+const temp=new THREE.Vector3();
+const cameraOffset=new THREE.Vector3(0,12,35);
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+
+ if(started){
+  // Controls
+  const boost=keys.ShiftLeft||keys.ShiftRight;
+  const braking=keys.Space;
+
+  if(keys.KeyA||keys.ArrowLeft)roll+=2.1*dt;
+  if(keys.KeyD||keys.ArrowRight)roll-=2.1*dt;
+  if(keys.KeyW||keys.ArrowUp)pitch+=1.05*dt;
+  if(keys.KeyS||keys.ArrowDown)pitch-=1.05*dt;
+  if(keys.KeyQ)yaw+=1.1*dt;
+  if(keys.KeyE)yaw-=1.1*dt;
+
+  // Return to neutral
+  if(!keys.KeyA&&!keys.KeyD&&!keys.ArrowLeft&&!keys.ArrowRight)
+   roll*=Math.pow(.3,dt);
+  if(!keys.KeyW&&!keys.KeyS&&!keys.ArrowUp&&!keys.ArrowDown)
+   pitch*=Math.pow(.55,dt);
+  if(!keys.KeyQ&&!keys.KeyE)yaw*=Math.pow(.4,dt);
+
+  pitch=THREE.MathUtils.clamp(pitch,-.65,.65);
+  roll=THREE.MathUtils.clamp(roll,-1.05,1.05);
+
+  const targetSpeed=boost?220:braking?45:115;
+  speed=THREE.MathUtils.lerp(speed,targetSpeed,dt*.35);
+
+  plane.rotation.order='YXZ';
+  plane.rotation.y+=yaw*dt;
+  plane.rotation.x=-pitch;
+  plane.rotation.z=roll;
+
+  const direction=new THREE.Vector3(0,0,-1);
+  direction.applyQuaternion(plane.quaternion);
+  plane.position.addScaledVector(direction,speed*dt);
+
+  // Gentle lift and altitude limits
+  plane.position.y+=pitch*speed*.18*dt;
+  plane.position.y=Math.max(12,Math.min(900,plane.position.y));
+
+  propeller.rotation.z+=speed*dt*.65;
+
+  // Follow camera
+  temp.copy(cameraOffset).applyQuaternion(plane.quaternion);
+  const desired=plane.position.clone().add(temp);
+  camera.position.lerp(desired,dt*2.5);
+
+  const look=plane.position.clone().add(direction.clone().multiplyScalar(35));
+  camera.lookAt(look);
+
+  // HUD
+  document.getElementById('altitude').textContent=Math.round(plane.position.y)+' m';
+  document.getElementById('speed').textContent=Math.round(speed);
+  let heading=((THREE.MathUtils.radToDeg(plane.rotation.y)%360)+360)%360;
+  document.getElementById('heading').textContent=String(Math.round(heading)).padStart(3,'0')+'°';
+  document.getElementById('speedfill').style.width=(speed/230*100)+'%';
+
+  clouds.forEach(c=>{
+   c.rotation.y+=dt*.015;
+  });
+ }else{
+  camera.position.x=Math.sin(clock.elapsedTime*.12)*25;
+  camera.position.y=135+Math.sin(clock.elapsedTime*.2)*4;
+  camera.lookAt(0,80,-100);
+ }
+
+ renderer.render(scene,camera);
+}
+
+animate();
+
+window.addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
